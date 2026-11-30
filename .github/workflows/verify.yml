@@ -1,5 +1,8 @@
 name: MoonShield Windows verification
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +15,14 @@ jobs:
       - name: Prepare pinned isolated toolchain
         shell: pwsh
         run: ./scripts/bootstrap.ps1 -Download
+      - name: Package committed artifacts and exercise the extracted CLI
+        shell: pwsh
+        run: |
+          python scripts/package.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $bundle = Get-ChildItem releases -Filter *.zip
+          python scripts/check-release.py $bundle.FullName
+          exit $LASTEXITCODE
       - name: Full MoonBit, official parser, real Wasm and CLI verification
         shell: pwsh
         run: ./scripts/test.ps1 -Integration
