@@ -1,30 +1,67 @@
-"""Package a fresh public checkout without raw logs, tools or Git metadata."""
-import hashlib,json,zipfile
+"""Package one committed revision. Use a release manifest when repacking an extracted ZIP."""
+import argparse
+import hashlib
+import io
+import json
 from pathlib import Path
+import subprocess
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-ROOT=Path(__file__).resolve().parents[1]
-version=json.loads((ROOT/'dist/manifest.json').read_text(encoding='utf-8'))['version']
-out=ROOT/'releases';out.mkdir(exist_ok=True)
-archive=out/f'MoonShield-v{version}-windows-x64.zip'
-if archive.exists():raise SystemExit('Archive exists; preserve it and use a new version for a new release.')
-top=['MoonShield.exe','MoonShield.ps1','moon.mod','moon.work','toolchain.lock.json','upstream.lock.json',
- 'README.md','LICENSE','NOTICE','THIRD_PARTY_NOTICES.md','CHANGELOG.md','CONTRIBUTING.md','AGENTS.md','.gitignore','.gitattributes']
-files=[ROOT/name for name in top]
-for name in ['src','cmd','scripts','vendor','docs','licenses','examples','dist','.github']:
-    files.extend(p for p in (ROOT/name).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc')
-files=sorted(set(files))
-manifest=dict(version=version,scope='Public source and precompiled runtime artifacts; tools/raw logs excluded',
- files={p.relative_to(ROOT).as_posix():dict(bytes=p.stat().st_size,sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files})
-prefix=f'MoonShield-v{version}/'
-with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as z:
-    for p in files:z.write(p,prefix+p.relative_to(ROOT).as_posix())
-    z.writestr(prefix+'release-manifest.json',json.dumps(manifest,ensure_ascii=False,indent=2))
-with zipfile.ZipFile(archive) as z:
-    assert z.testzip() is None
-    for name,item in manifest['files'].items():
-        data=z.read(prefix+name)
-        assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256']
-    assert not any('/.git/' in n or '/work/' in n or '/evidence/' in n for n in z.namelist())
-hashes=dict(file=archive.name,bytes=archive.stat().st_size,sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
-(out/f'MoonShield-v{version}.sha256.json').write_text(json.dumps(hashes,indent=2),encoding='utf-8')
-print(json.dumps(hashes,indent=2))
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def release_sources():
+    if (ROOT / ".git").exists():
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        source = subprocess.check_output(["git", "archive", "--format=zip", revision], cwd=ROOT)
+        with ZipFile(io.BytesIO(source)) as archive:
+            return revision, {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
+    manifest = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
+    files = {}
+    for name, info in manifest["files"].items():
+        path = (ROOT / name).resolve()
+        if not path.is_relative_to(ROOT):
+            raise ValueError("Invalid manifest path")
+        data = path.read_bytes()
+        if digest(data) != info["sha256"] or len(data) != info["bytes"]:
+            raise ValueError(f"Manifest mismatch: {name}")
+        files[name] = data
+    return manifest["revision"], files
+
+
+def package(out):
+    revision, files = release_sources()
+    version = json.loads(files["dist/manifest.json"])["version"]
+    manifest = {"version": version, "revision": revision, "files": {
+        name: {"bytes": len(data), "sha256": digest(data)} for name, data in sorted(files.items())
+    }}
+    files["release-manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"MoonShield-v{version}-windows-x64.zip"
+    checksum = out / f"MoonShield-v{version}.sha256.json"
+    if checksum.exists() or path.exists():
+        raise FileExistsError("Choose a fresh output directory to preserve previous releases")
+    with ZipFile(path, "x") as archive:
+        for name, data in sorted(files.items()):
+            entry = ZipInfo(f"MoonShield-v{version}/{name}")  # fixed timestamp for repeatable bytes
+            entry.compress_type = ZIP_DEFLATED
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
+    with ZipFile(path) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("Archive CRC verification failed")
+    info = {"file": path.name, "bytes": path.stat().st_size, "sha256": digest(path.read_bytes()), "revision": revision}
+    with checksum.open("x", encoding="utf-8") as stream:
+        json.dump(info, stream, indent=2)
+    print(json.dumps(info, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT / "releases")
+    package(parser.parse_args().out)
