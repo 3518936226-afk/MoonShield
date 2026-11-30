@@ -33,3 +33,18 @@ test "empty result keeps no-safety-proof caveat" {
   assert_true(output.contains("当前上下文内无待处理风险"))
   assert_true(output.contains("无发现不等于脚本安全"))
 }
+
+test "SARIF findings reuse rule metadata and declare the source column unit" {
+  let a = @src.audit("{\"fs\":{\"read\":[\"😀\",\"file\"]}}", path="x.json", kind="json")
+  let sarif = @json.parse(@src.render(@src.combine(a, a, []), "sarif"))
+  let run = @src.get_array(sarif, "runs")[0]
+  let rules = @src.get_array(@src.get(@src.get(run, "tool"), "driver"), "rules")
+  let results = @src.get_array(run, "results")
+  assert_eq(@src.text(run, "columnKind"), "unicodeCodePoints")
+  assert_eq(rules.length(), 1)
+  assert_eq(results.length(), 2)
+  for result in results {
+    assert_eq(@src.get(result, "ruleIndex").stringify(), "0")
+    assert_eq(@src.text(result, "ruleId"), @src.text(rules[0], "id"))
+  }
+}

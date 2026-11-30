@@ -67,7 +67,15 @@ fn uri(path : String) -> String {
 }
 
 fn sarif(report : Json) -> Json {
+  let rules : Array[Json] = []
+  let indices : Map[String, Int] = Map([])
   let results : Array[Json] = get_array(report, "findings").map(f => {
+    let id = text(f, "code")
+    if !indices.contains(id) {
+      indices[id] = rules.length()
+      rules.push({ "id": id, "shortDescription": { "text": text(f, "message") },
+        "help": { "text": advice(id, false) } })
+    }
     let region = get(f, "range")
     let physical : Map[String, Json] = Map([])
     physical["artifactLocation"] = { "uri": uri(text(f, "source")) }
@@ -75,10 +83,11 @@ fn sarif(report : Json) -> Json {
       physical["region"] = { "startLine": get(get(region, "start"), "line"), "startColumn": get(get(region, "start"), "column"),
         "endLine": get(get(region, "end"), "line"), "endColumn": get(get(region, "end"), "column") }
     }
-    { "ruleId": text(f, "code"), "level": if text(f, "severity") == "error" || text(f, "severity") == "high" { "error" } else if text(f, "severity") == "info" { "note" } else { "warning" },
+    { "ruleId": id, "ruleIndex": indices[id], "level": if text(f, "severity") == "error" || text(f, "severity") == "high" { "error" } else if text(f, "severity") == "info" { "note" } else { "warning" },
       "properties": { "category": get(f, "category"), "assessment": get(f, "assessment"), "original_severity": get(f, "original_severity") },
       "message": { "text": text(f, "message") + " " + text(f, "assessment_note") }, "locations": [{ "physicalLocation": Json::object(physical) }] }
   })
   { "version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-    "runs": [{ "tool": { "driver": { "name": "MoonShield", "version": version() } }, "results": results }] }
+    "runs": [{ "tool": { "driver": { "name": "MoonShield", "version": version(), "rules": rules } },
+      "columnKind": "unicodeCodePoints", "results": results }] }
 }
