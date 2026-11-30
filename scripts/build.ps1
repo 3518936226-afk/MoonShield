@@ -39,10 +39,10 @@ if ($LASTEXITCODE) { throw 'MoonBit build failed' }
 $artifacts = @(Get-ChildItem "$root\work\build" -Recurse -Force -Filter *.wasm)
 if ($artifacts.Count -ne 1) { throw 'Ambiguous artifact set' }
 Copy-Item -LiteralPath $artifacts[0].FullName -Destination "$root\dist\moonshield.wasm" -Force
-$release = [ordered]@{version='1.2.0';wasm_sha256=(FileHash "$root\dist\moonshield.wasm");toolchain='Pinned external toolchain; see toolchain.lock.json';source='MoonBit Wasm; not Native isolation evidence'}
+$release = [ordered]@{version='1.3.0';wasm_sha256=(FileHash "$root\dist\moonshield.wasm");toolchain='Pinned external toolchain; see toolchain.lock.json';source='MoonBit Wasm; not Native isolation evidence'}
 [System.IO.File]::WriteAllText("$root\dist\manifest.json", ($release | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
 Write-Output "Built $root\dist\moonshield.wasm"
 if (Test-Path 'C:\mingw64\bin\gcc.exe') {
-  & 'C:\mingw64\bin\gcc.exe' '-O2' '-static' '-municode' "$root\scripts\launcher.c" '-o' "$root\MoonShield.exe"
+  & 'C:\mingw64\bin\gcc.exe' '-O2' '-Wl,--no-insert-timestamp' '-static' '-municode' "$root\scripts\launcher.c" '-o' "$root\MoonShield.exe"
   if ($LASTEXITCODE) { throw 'Windows launcher build failed' }
 }

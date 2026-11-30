@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- Classify parent-directory grants by path component and index Unicode source lines once per input.
+- Include rule help, rule indices and Unicode column units in SARIF; show audited and skipped paths in human scan reports.
+- Reject ignored command arguments and incomplete options. Audit and scan exports require a fresh filename to protect existing inputs and evidence.
+
+
 ## Repository bootstrap fix — 2026-11-26
 
 - The first GitHub fresh-workspace run exposed enclosing moon.work discovery during the initial core bundle. Generate a minimal core workspace before bundling; original pinned source and archive hashes remain unchanged. Keep the failed run and verify the fix in a new clean runner.

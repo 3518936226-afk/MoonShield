@@ -1,10 +1,10 @@
-# MoonShield 1.2.0
+# MoonShield 1.3.0
 
 **MoonBit Script Permission Policy Auditor & Runtime Conformance Tester**
 
 在运行 AI 生成或第三方 `.mbtx` 脚本前审查宿主权限；用真实 Moonrun 探针检查升级后的权限行为。解析、转义语义、策略模型、规则、报告与验证均用 **MoonBit** 实现。日常 CLI 不需要 Python。EXE 只负责保留参数并启动 MoonBit Wasm，不是 Native 权限隔离实现。
 
-这是完成本地验收的 v1.2 CLI，不是任意脚本的安全证明或容器。`audit` 不编译、不运行候选脚本正文；`verify` 只运行内置合成探针。
+这是面向 Windows x64 的命令行工具，不是任意脚本的安全证明或容器。`audit` 不编译、不运行候选脚本正文；`verify` 只运行内置合成探针。
 
 ## 五分钟体验
 

@@ -1,4 +1,4 @@
-pub fn version() -> String { "1.2.0" }
+pub fn version() -> String { "1.3.0" }
 
 fn label(status : String, zh : Bool) -> String {
   if !zh { return status }

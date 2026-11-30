@@ -102,7 +102,7 @@ run('scan-human-inventory', ['scan', scanroot, '--format', 'md', '--lang', 'en']
     lambda d: 'Skipped paths:' in d['text'] and 'escape' in d['text']
     and 'NO_FINDINGS' in d['text'] and 'outside.mbtx' not in d['text'])
 run('doctor',['doctor'],0,lambda d:d['status']=='READY' and d['python_required'] is False)
-run('version',['--version'],0,lambda d:d['text'].strip()=='MoonShield 1.2.0')
+run('version',['--version'],0,lambda d:d['text'].strip()=='MoonShield 1.3.0')
 # Persisted format verification and output path handling.
 saved=WORK/'report.sarif'
 run('saved-sarif',['audit','examples/risky.mbtx','--format','sarif','--out',saved],1,lambda d:saved.is_file())
