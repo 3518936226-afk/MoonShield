@@ -6,6 +6,8 @@
 
 这是面向 Windows x64 的命令行工具，不是任意脚本的安全证明或容器。`audit` 不编译、不运行候选脚本正文；`verify` 只运行内置合成探针。
 
+[下载 Windows x64 发布包](https://github.com/3518936226-afk/MoonShield/releases/tag/v1.3.0) · [评审复现指南与预期结果](docs/REVIEW_ZH.md)
+
 ## 五分钟体验
 
 在 D 盘克隆或解压项目，先按下文“工具链准备”配置锁定版本，再运行以下命令。仓库包含启动器和 Wasm，不包含大型工具链：
