@@ -98,6 +98,9 @@ for label, args in [
     ('missing-policy-value', ['audit', 'examples/empty.mbtx', '--policy', '--lang']),
 ]:
     run(label, args, 2, lambda d: d.get('status') == 'ERROR')
+run('scan-human-inventory', ['scan', scanroot, '--format', 'md', '--lang', 'en'], 1,
+    lambda d: 'Skipped paths:' in d['text'] and 'escape' in d['text']
+    and 'NO_FINDINGS' in d['text'] and 'outside.mbtx' not in d['text'])
 run('doctor',['doctor'],0,lambda d:d['status']=='READY' and d['python_required'] is False)
 run('version',['--version'],0,lambda d:d['text'].strip()=='MoonShield 1.2.0')
 # Persisted format verification and output path handling.

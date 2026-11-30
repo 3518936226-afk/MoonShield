@@ -113,6 +113,16 @@ fn human(report : Json, markdown : Bool, lang : String) -> String {
   }
   if get(report, "files") is Number(_, ..) {
     b.write_string((if zh { "已扫描脚本：" } else { "Scanned scripts: " }) + get(report, "files").stringify() + "\n")
+    for item in get_array(report, "reports") {
+      b.write_string("- " + label(text(item, "status"), zh) + " · " + display(text(item, "target")) + "\n")
+    }
+    let skipped = get_array(report, "skipped")
+    if !skipped.is_empty() {
+      b.write_string(if zh { "跳过的路径：\n" } else { "Skipped paths:\n" })
+      for entry in skipped {
+        if entry is String(path) { b.write_string("- " + display(path) + "\n") }
+      }
+    }
   }
   b.write_string("\n")
   for i, f in findings {
