@@ -36,3 +36,12 @@ test "redaction and SARIF" {
 test "mixed fence lengths and BOM shebang" {
   assert_eq(@src.text(@src.audit("\u{feff}#!/usr/bin/env moonx\r\n ---\r\npermission()\r\n----\r\n", path="x"), "status"), "NO_FINDINGS")
 }
+
+test "positions retain original lines and codepoint columns after JSON framing" {
+  let source = " \r\n{\r\n  \"fs\":{\"read\":[\"😀\",\"*\"]}\r\n}"
+  let result = @src.audit(source, path="offsets.json", kind="json")
+  let findings = @src.get_array(result, "findings")
+  let start = @src.get(@src.get(findings[1], "range"), "start")
+  assert_eq(@src.get(start, "line").stringify(), "3")
+  assert_eq(@src.get(start, "column").stringify(), "21")
+}

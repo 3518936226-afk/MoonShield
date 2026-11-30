@@ -157,27 +157,36 @@ fn fence(line : String) -> Bool {
   s.length() >= 3 && s.iter().all(c => c == '-')
 }
 
-fn source_position(source : String, offset : Int) -> Json {
-  let mut line = 1
-  let mut column = 1
-  let mut index = 0
+fn line_starts(source : String) -> Array[Int] {
+  let starts = [0]
+  let mut offset = 0
   for c in source {
-    if index >= offset { break }
-    if c == '\n' { line += 1; column = 1 } else { column += 1 }
-    index += 1
+    offset += 1
+    if c == '\n' { starts.push(offset) }
   }
-  { "line": line, "column": column, "offset": offset }
+  starts
+}
+
+fn source_position(starts : Array[Int], offset : Int) -> Json {
+  let mut lo = 0
+  let mut hi = starts.length()
+  while lo + 1 < hi {
+    let mid = (lo + hi) / 2
+    if starts[mid] <= offset { lo = mid } else { hi = mid }
+  }
+  { "line": lo + 1, "column": offset - starts[lo] + 1, "offset": offset }
 }
 
 fn finish(result : Json, source : String, path : String, delta : Int) -> Json {
   guard result is Object(obj) else { return result }
   let findings = get_array(result, "findings")
+  let starts = line_starts(source)
   let mapped = findings.map(f => {
     if f is Object(fields) {
       if get(f, "range") is Object(range) {
         for key in ["start", "end"] {
           if range.get(key) is Some(Object(p)) && p.get("offset") is Some(Number(n, ..)) {
-            range[key] = source_position(source, Int::max(0, n.to_int() - delta))
+            range[key] = source_position(starts, Int::max(0, n.to_int() - delta))
           }
         }
       }
