@@ -104,6 +104,13 @@ run('version',['--version'],0,lambda d:d['text'].strip()=='MoonShield 1.2.0')
 saved=WORK/'report.sarif'
 run('saved-sarif',['audit','examples/risky.mbtx','--format','sarif','--out',saved],1,lambda d:saved.is_file())
 assert json.loads(saved.read_text(encoding='utf-8'))['version']=='2.1.0'
+saved_bytes = saved.read_bytes()
+run('preserve-report', ['audit', 'examples/empty.mbtx', '--out', saved], 2,
+    lambda d: d.get('status') == 'ERROR' and saved.read_bytes() == saved_bytes)
+owned_input = fixture('protect-input', 'permission()')
+original_input = owned_input.read_bytes()
+run('preserve-candidate', ['audit', owned_input, '--out', owned_input], 2,
+    lambda d: d.get('status') == 'ERROR' and owned_input.read_bytes() == original_input)
 # New schema-v2 cases: actual CLI adapter, not mocked filesystem observations.
 (WORK/'data.csv').write_text('SYNTHETIC_CONTENT_MUST_NOT_APPEAR_120',encoding='utf-8')
 (WORK/'data-dir').mkdir()

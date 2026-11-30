@@ -55,7 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1 -Dow
 | --format json/text/md/sarif | JSON、中文/英文终端、Markdown、SARIF 2.1.0 输出 |
 | --lang zh/en | 人工报告语言，CLI 默认中文；不改变机器格式 |
 | --path-context static/inspect | 默认 static；inspect 只读路径元数据，不读取授权文件内容 |
-| --out FILE | 保存报告；audit 默认只输出终端，不保存源码副本 |
+| --out FILE | 保存到新文件；目标已存在时返回 2，避免覆盖候选脚本或已有报告 |
 | --fail-on warning/high/error | 退出阈值，默认 warning；改变阈值不会抹去风险 |
 | verify --repeat N | 仅执行内置探针，N 为 3–10；--out 指定证据父目录 |
 | doctor | 工具链与运行模式 |

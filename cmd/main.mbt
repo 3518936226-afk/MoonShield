@@ -82,7 +82,8 @@ async fn output(result : Json, args : Array[String]) -> Unit {
     let file = absolute(out)
     let parent = @path.Path(file).dirname().to_string()
     @fs.mkdir(parent, recursive=true, allow_existing=true)
-    @fs.write_text(file, rendered + "\n")
+    if @fs.exists(file) { fail("Report destination already exists; choose a new path") }
+    @fs.write_text(file, rendered + "\n", create_mode=CreateNew)
     println("Report: " + file)
   }
 }
