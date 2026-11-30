@@ -99,7 +99,11 @@ fn help() -> Unit {
 async fn run() -> Int {
   let all = @env.args()
   let args = all[1:].to_owned()
-  if args.is_empty() || ["help", "--help", "-h"].contains(args[0]) { help(); return 0 }
+  if args.is_empty() { help(); return 0 }
+  if ["help", "--help", "-h", "--version", "doctor"].contains(args[0]) && args.length() != 1 {
+    fail("This command accepts no arguments: " + args[0])
+  }
+  if ["help", "--help", "-h"].contains(args[0]) { help(); return 0 }
   if args[0] == "--version" { println("MoonShield " + @shield.version()); return 0 }
   if args[0] == "doctor" { return doctor() }
   if args[0] == "verify" {
@@ -151,6 +155,9 @@ fn validate_options(args : Array[String], supported : Array[String]) -> Unit rai
   while i < args.length() {
     let key = args[i]
     if !supported.contains(key) || i + 1 >= args.length() { fail("Unknown or incomplete option: " + key) }
+    if args[i + 1] == "" || args[i + 1].has_prefix("--") {
+      fail("Missing value for option: " + key)
+    }
     if key != "--inherit" && seen.contains(key) { fail("Repeated option: " + key) }
     seen[key] = true
     i += 2

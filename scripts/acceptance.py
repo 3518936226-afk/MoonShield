@@ -92,6 +92,12 @@ for rep in range(1,4):
     run('bad-option-'+str(rep),['audit','examples/empty.mbtx','--bogus','x'],2)
     run('repeat-too-small-'+str(rep),['verify','--repeat','2'],2)
     run('missing-file-'+str(rep),['audit',WORK/'does-not-exist.mbtx'],2)
+for label, args in [
+    ('doctor-unexpected-arg', ['doctor', '--repeat', '3']),
+    ('version-unexpected-arg', ['--version', 'extra']),
+    ('missing-policy-value', ['audit', 'examples/empty.mbtx', '--policy', '--lang']),
+]:
+    run(label, args, 2, lambda d: d.get('status') == 'ERROR')
 run('doctor',['doctor'],0,lambda d:d['status']=='READY' and d['python_required'] is False)
 run('version',['--version'],0,lambda d:d['text'].strip()=='MoonShield 1.2.0')
 # Persisted format verification and output path handling.
