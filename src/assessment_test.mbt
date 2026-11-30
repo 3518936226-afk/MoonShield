@@ -125,3 +125,11 @@ test "informational findings produce SARIF notes and human context" {
   assert_true(sarif.contains("\"level\": \"note\""))
   assert_true(@src.render(r, "text", lang="zh").contains("提示 1"))
 }
+
+test "parent components are broad only when they are path components" {
+  for (grant, expected) in [("data/..", "FS_BROAD_SCOPE"), ("data\\..\\orders", "FS_BROAD_SCOPE"), ("archive../orders", "FS_LITERAL_SCOPE")] {
+    let json : Json = { "fs": { "read": [grant] } }
+    let result = policy(json.stringify(), "paths.json")
+    assert_eq(@src.text(@src.get_array(result, "findings")[0], "code"), expected)
+  }
+}

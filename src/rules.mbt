@@ -40,8 +40,10 @@ fn string_array(e : @config.Expr, out : Array[Json]) -> Array[String] {
 }
 
 fn broad_path(path : String) -> Bool {
-  path == "" || path == "*" || path == "." || path == "./" || path == ".\\" || path == ".." || path == "/" || path == "\\" ||
-  path.contains("../") || path.contains("..\\") || path.has_suffix(":/") || path.has_suffix(":\\")
+  let normalized = path.replace_all(old="\\", new="/")
+  normalized == "" || normalized == "*" || normalized == "." || normalized == "./" ||
+  normalized == "/" || normalized.has_suffix(":/") ||
+  normalized.split("/").any(part => part == "..")
 }
 
 fn emit_fs(out : Array[Json], code : String, severity : String, message : String, loc : @basic.Location, operation : String, path : String) -> Unit {
